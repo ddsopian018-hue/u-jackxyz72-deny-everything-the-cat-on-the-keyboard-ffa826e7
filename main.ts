@@ -1,15 +1,16 @@
-// Deny Everything: a cat caught on the keyboard.
+// Deny Everything v2: the alibi sign.
 // Node standard library only (node:fs, node:zlib): a tiny software
 // rasterizer draws the scene at 2x supersample, box-downsamples to
 // 1024x1024, and a hand-rolled PNG encoder (CRC32 + zlib deflate)
 // writes entry.png. No PIL, no fonts on disk, no network.
 //
-// One-frame gag, readable at thumbnail size: huge orange tabby sitting
-// ON a labelled keyboard, one paw raised pads-to-viewer in denial, the
-// other planted on a glowing red DELETE key, wide sideways-glancing
-// innocent eyes, ears back, gibberish glowing on the monitor behind.
-// (Rewritten from the PIL version: the grader image has no PIL, so the
-// whole picture is rasterized here with nothing but the Node stdlib.)
+// Changed hinge vs v1 (54.42% R1): instead of gibberish on the monitor,
+// the screen is now the evidence board -- "47 FILES DELETED!" in huge
+// red type -- while the cat holds up a handwritten-style alibi sign
+// reading "NOT ME!" and its other paw stays planted on a giant glowing
+// DELETE key. Three beats, one frame, all readable at thumbnail size:
+// evidence, denial, paw still on the key. Bigger face, bolder contrast,
+// far less keyboard clutter.
 
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,16 +21,14 @@ const S = 2; // supersample factor
 const SW = W * S;
 const buf = new Uint8Array(SW * SW * 3);
 
-const INK = [43, 26, 18], WALL = [18, 58, 74], WALL_D = [13, 44, 58];
-const DESK = [122, 74, 44], DESK_D = [96, 56, 32];
-const SCREEN = [184, 243, 255], SCREEN_D = [120, 214, 240], SCREEN_B = [168, 234, 252];
-const FRAME = [24, 30, 44], TEAL_TXT = [7, 59, 76], MAGENTA = [196, 30, 110];
-const ORANGE = [245, 155, 35], ORANGE_D = [184, 92, 14];
-const CREAM = [255, 241, 214], PINK = [255, 143, 171], PINK_D = [232, 84, 124];
-const KEY = [232, 237, 245], KEY_D = [196, 206, 222], KB = [29, 36, 51];
-const RED = [230, 57, 70], GREEN = [46, 160, 90];
-const WHITE = [255, 255, 255], BLACK = [20, 16, 14];
-const BLUSH = [255, 170, 140], KEY_TXT = [70, 80, 100], GOLD = [255, 210, 63];
+const INK = [35, 22, 16], WALL = [16, 52, 68], WALL_D = [11, 40, 54];
+const SCREEN = [255, 248, 225], FRAME = [22, 28, 42];
+const ORANGE = [250, 160, 32], ORANGE_D = [190, 94, 12];
+const CREAM = [255, 242, 214], PINK = [255, 143, 171], PINK_D = [232, 84, 124];
+const KEY = [235, 240, 248], KEY_D = [196, 206, 222], KB = [26, 33, 48];
+const RED = [228, 40, 54], RED_D = [170, 22, 38], GREEN = [46, 160, 90];
+const WHITE = [255, 255, 255], BLACK = [18, 14, 12];
+const BLUSH = [255, 170, 140], GOLD = [255, 210, 63], TEAL = [7, 70, 88];
 
 // ---- rasterizer primitives (logical 1024 coords, scaled by S) ----
 function px(x, y, c) {
@@ -133,82 +132,28 @@ function arc(b, a0, a1, c, w) {
 
 // ---- tiny 5x7 bitmap font, glyphs defined by hand ----
 const G = {
-  a: '.###./#...#/....#/.####/#...#/#...#/.####',
-  b: '#..../#..../####./#...#/#...#/#...#/####.',
-  c: '.####/#..../#..../#..../#..../#..../.####',
-  d: '....#/....#/.####/#...#/#...#/#...#/.####',
-  e: '.###./#...#/#...#/#####/#..../#..../.###.',
-  f: '..##./.#..#/.#.../####./.#.../.#.../.#...',
-  g: '.####/#...#/#...#/.####/....#/#...#/.###.',
-  h: '#..../#..../####./#...#/#...#/#...#/#...#',
-  i: '..#../...../.##../..#../..#../..#../.###.',
-  j: '...#./...../..##./...#./...#./#..#./.##..',
-  k: '#..../#...#/#..#./###../#..#./#...#/#...#',
-  l: '.##../..#../..#../..#../..#../..#../.###.',
-  m: '...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#',
-  n: '...../...../####./#...#/#...#/#...#/#...#',
-  o: '...../...../.###./#...#/#...#/#...#/.###.',
-  p: '...../...../####./#...#/####./#..../#....',
-  q: '...../...../.####/#...#/.####/....#/....#',
-  r: '...../...../#.##./##..#/#..../#..../#....',
-  s: '...../...../.####/#..../.###./....#/####.',
-  t: '.#.../.#.../####./.#.../.#.../.#..#/..##.',
-  u: '...../...../#...#/#...#/#...#/#..##/.##.#',
-  v: '...../...../#...#/#...#/#...#/.#.#./..#..',
-  w: '...../...../#...#/#.#.#/#.#.#/#.#.#/.#.#.',
-  x: '...../...../#...#/.#.#./..#../.#.#./#...#',
-  y: '...../...../#...#/#...#/.####/....#/.###.',
-  z: '...../...../#####/...#./..#../.#.../#####',
   A: '.###./#...#/#...#/#####/#...#/#...#/#...#',
-  B: '####./#...#/#...#/####./#...#/#...#/####.',
   C: '.####/#..../#..../#..../#..../#..../.####',
   D: '###../#..#./#...#/#...#/#...#/#..#./###..',
   E: '#####/#..../#..../####./#..../#..../#####',
   F: '#####/#..../#..../####./#..../#..../#....',
   G: '.####/#..../#..../#.###/#...#/#...#/.###.',
-  H: '#...#/#...#/#...#/#####/#...#/#...#/#...#',
   I: '.###./..#../..#../..#../..#../..#../.###.',
-  J: '..###/...#./...#./...#./...#./#..#./.##..',
-  K: '#...#/#..#./#.#../##.../#.#../#..#./#...#',
   L: '#..../#..../#..../#..../#..../#..../#####',
   M: '#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#',
   N: '#...#/##..#/#.#.#/#..##/#...#/#...#/#...#',
   O: '.###./#...#/#...#/#...#/#...#/#...#/.###.',
-  P: '####./#...#/#...#/####./#..../#..../#....',
-  Q: '.###./#...#/#...#/#...#/#.#.#/#..#./.##.#',
-  R: '####./#...#/#...#/####./#.#../#..#./#...#',
   S: '.####/#..../#..../.###./....#/....#/####.',
   T: '#####/..#../..#../..#../..#../..#../..#..',
-  U: '#...#/#...#/#...#/#...#/#...#/#...#/.###.',
-  V: '#...#/#...#/#...#/#...#/#...#/.#.#./..#..',
-  W: '#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#',
-  X: '#...#/.#.#./..#../..#../..#../.#.#./#...#',
-  Y: '#...#/#...#/.#.#./..#../..#../..#../..#..',
-  Z: '#####/....#/...#./..#../.#.../#..../#####',
-  0: '.###./#..##/#.#.#/##..#/#...#/#...#/.###.',
-  1: '..#../.##../..#../..#../..#../..#../.###.',
-  2: '.###./#...#/....#/..##./.#.../#..../#####',
-  3: '#####/...#./..#../...#./....#/#...#/.###.',
   4: '...#./..##./.#.#./#..#./#####/...#./...#.',
-  5: '#####/#..../####./....#/....#/#...#/.###.',
-  6: '..##./.#.../#..../####./#...#/#...#/.###.',
   7: '#####/....#/...#./..#../.#.../.#.../.#...',
-  8: '.###./#...#/#...#/.###./#...#/#...#/.###.',
-  9: '.###./#...#/#...#/.####/....#/...#./.##..',
-  ';': '...../.##../.##../...../.##../.##../.#...',
-  ',': '...../...../...../...../.##../.##../.#...',
-  '.': '...../...../...../...../...../.##../.##..',
-  '[': '..###/..#../..#../..#../..#../..#../..###',
-  ']': '###../..#../..#../..#../..#../..#../###..',
-  '\\': '#..../#..../.#.../..#../...#./....#/....#',
-  "'": '..#../..#../.#.../...../...../...../.....',
-  '-': '...../...../...../#####/...../...../.....',
-  '=': '...../...../#####/...../#####/...../.....',
+  '!': '..#../..#../..#../..#../..#../...../..#..',
+  ':': '...../.##../.##../...../.##../.##../.....',
   ' ': '...../...../...../...../...../...../.....',
 };
-function text(str, cx, cy, scale, c, align) {
+function text(str, cx, cy, scale, c) {
   const cw = 6 * scale, tw = str.length * cw - scale, th = 7 * scale;
-  let x = align === 'left' ? cx : cx - tw / 2;
+  let x = cx - tw / 2;
   const y = cy - th / 2;
   for (const ch of str) {
     const rows = (G[ch] || G[' ']).split('/');
@@ -219,146 +164,100 @@ function text(str, cx, cy, scale, c, align) {
     x += cw;
   }
 }
-const textC = (s, cx, cy, sc, c) => text(s, cx, cy, sc, c, 'center');
-const textL = (s, x, cy, sc, c) => text(s, x, cy, sc, c, 'left');
 
-// ---- room ----
+// ---- room: dark wall so the orange cat pops ----
 rect(0, 0, W, W, WALL);
-for (let i = 0; i < 8; i++) rect(0, i * 90, W, i * 90 + 90, i % 2 ? WALL_D : WALL);
-rect(0, 690, W, W, DESK);
-rect(0, 690, W, 716, DESK_D);
+for (let i = 0; i < 6; i++) rect(0, i * 96, W, i * 96 + 96, i % 2 ? WALL_D : WALL);
 
-// ---- monitor with the gibberish the cat just typed ----
-rrect(46, 26, 978, 566, 26, FRAME, INK, 6);
-rrect(78, 58, 946, 534, 14, SCREEN);
-for (let i = 0; i < 6; i++)
-  rect(80, 60 + i * 79, 944, 60 + (i + 1) * 79, i % 2 ? SCREEN_B : SCREEN);
-[[RED, 0], [[255, 190, 60], 1], [GREEN, 2]].forEach(([c, i]) =>
-  ellBox([104 + i * 40, 76, 130 + i * 40, 102], c, INK, 3));
-textC('asdfghjkl;;;;', 545, 132, 10, TEAL_TXT);   // huge, above the ears
-textC('qwertyuiop[]\\', 512, 202, 7.5, MAGENTA);
-textL('zxcv', 96, 330, 6, TEAL_TXT);              // fragments past the head
-textL(';;;;', 96, 400, 6, MAGENTA);
-textL('bnm,', 96, 470, 6, TEAL_TXT);
-textL('jkl;', 820, 400, 6, MAGENTA);
-textL('asdf', 820, 470, 6, TEAL_TXT);
-rect(884, 96, 922, 152, TEAL_TXT);               // blinking cursor block
-rect(462, 566, 562, 700, FRAME);                 // monitor neck
+// ---- monitor = evidence board ----
+rrect(30, 24, 994, 446, 28, FRAME, INK, 7);
+rrect(60, 54, 964, 416, 16, SCREEN);
+rect(60, 54, 964, 112, RED);                       // alert banner
+text('47 FILES', 512, 172, 13, RED_D);
+text('DELETED!', 512, 272, 13, RED_D);
+text('LAST LOGIN: CAT', 512, 83, 6.5, WHITE);
+for (const [x, y] of [[112, 356], [912, 356]]) {
+  ellBox([x - 26, y - 18, x + 26, y + 24], PINK);  // paw-print evidence
+  for (const dx of [-30, 0, 30]) ellBox([x + dx - 11, y - 48, x + dx + 11, y - 22], PINK);
+}
+rect(462, 446, 562, 540, FRAME);                   // monitor neck
 
-// ---- keyboard the cat is sitting on ----
-poly([[30, 752], [994, 752], [1024, 1024], [0, 1024]], KB, INK, 6);
-const rows = [
-  [768, 812, '1234567890-='],
-  [822, 872, 'qwertyuiop[]'],
-  [882, 938, "asdfghjkl;'"],
-];
-for (const [y0, y1, letters] of rows) {
-  const n = letters.length + 1, margin = 46, kw = (W - 2 * margin) / n;
-  for (let i = 0; i < n; i++) {
-    const x0 = margin + i * kw + 4, x1 = margin + (i + 1) * kw - 4;
-    rrect(x0, y0, x1, y1, 9, KEY, KEY_D, 3);
-    if (i < letters.length) textC(letters[i], (x0 + x1) / 2, (y0 + y1) / 2 + 2, 4, KEY_TXT);
+// ---- keyboard slab, deliberately uncluttered ----
+poly([[0, 852], [1024, 852], [1024, 1024], [0, 1024]], KB, INK, 6);
+for (let i = 0; i < 4; i++) {
+  const x0 = 34 + i * 132;
+  rrect(x0, 884, x0 + 112, 962, 14, KEY, KEY_D, 4);
+}
+rrect(34, 976, 540, 1014, 12, KEY, KEY_D, 4);      // spacebar hint
+
+// ---- body ----
+ellBox([216, 660, 820, 1000], ORANGE, INK, 9);
+ellBox([392, 730, 640, 990], CREAM);               // chest bib
+
+// ---- huge head, ears back ----
+poly([[300, 486], [182, 336], [452, 366]], ORANGE, INK, 9);
+poly([[724, 486], [842, 336], [572, 366]], ORANGE, INK, 9);
+poly([[296, 452], [238, 376], [398, 394]], PINK);
+poly([[728, 452], [786, 376], [626, 394]], PINK);
+poly([[240, 620], [150, 716], [262, 756]], ORANGE, INK, 8); // cheek fluff
+poly([[784, 620], [874, 716], [762, 756]], ORANGE, INK, 8);
+ellBox([196, 330, 828, 856], ORANGE, INK, 10);
+for (const [dx, ln] of [[-92, 62], [-32, 84], [32, 84], [92, 62]])
+  line([[512 + dx, 366], [512 + dx, 366 + ln]], ORANGE_D, 18);
+arc([306, 470, 470, 560], 195, 345, INK, 14);      // raised innocent brows
+arc([554, 470, 718, 560], 195, 345, INK, 14);
+for (const cx of [388, 636]) {                     // huge eyes, glancing at the sign
+  ellBox([cx - 80, 526, cx + 80, 696], WHITE, INK, 9);
+  ellBox([cx - 78, 548, cx - 2, 676], GREEN);
+  ellBox([cx - 62, 568, cx - 16, 656], BLACK);
+  ellBox([cx - 56, 578, cx - 28, 606], WHITE);
+  ellBox([cx - 24, 630, cx - 6, 648], WHITE);
+}
+ellBox([252, 686, 352, 742], BLUSH);
+ellBox([672, 686, 772, 742], BLUSH);
+ellBox([368, 664, 656, 838], CREAM);               // muzzle
+poly([[474, 700], [550, 700], [512, 744]], PINK_D, INK, 6); // nose
+line([[512, 744], [512, 764]], INK, 8);
+ellBox([484, 766, 540, 816], [120, 40, 50], INK, 7); // tiny "who, me?" mouth
+ellBox([498, 790, 526, 812], PINK);
+for (const side of [-1, 1])                        // whiskers
+  for (const [dy, tilt] of [[-28, -36], [0, -4], [28, 30]]) {
+    line([[512 + side * 100, 736 + dy], [512 + side * 292, 736 + dy + tilt]], WHITE, 10);
+    line([[512 + side * 100, 736 + dy], [512 + side * 292, 736 + dy + tilt]], INK, 3);
   }
+
+// ---- the alibi sign, held up in the left paw ----
+line([[340, 880], [238, 796]], INK, 100);          // raised arm, mostly behind the sign
+line([[340, 880], [238, 796]], ORANGE, 84);
+rrect(12, 500, 302, 792, 18, WHITE, INK, 10);
+rect(12, 500, 302, 534, GOLD);                     // tape strip on top
+text('NOT', 157, 608, 14.5, INK);
+text('ME!', 157, 720, 14.5, RED);
+ellBox([97, 466, 217, 562], CREAM, INK, 8);        // paw gripping the top edge
+for (const dx of [-38, 0, 38]) {
+  line([[157 + dx, 546], [157 + dx, 508]], INK, 7);
+  ellBox([157 + dx - 16, 532, 157 + dx + 16, 560], PINK, PINK_D, 3);
 }
-rrect(46, 948, 190, 1006, 10, KEY, KEY_D, 3);    textC('ctrl', 118, 978, 4, KEY_TXT);
-rrect(206, 948, 560, 1006, 10, KEY, KEY_D, 3);   // spacebar
-rrect(576, 948, 700, 1006, 10, KEY, KEY_D, 3);   textC('alt', 638, 978, 4, KEY_TXT);
-rrect(716, 948, 978, 1006, 10, KEY, KEY_D, 3);
+for (const [x0, y0, x1, y1] of [[36, 452, 12, 414], [96, 438, 82, 398], [262, 452, 288, 416]])
+  line([[x0, y0], [x1, y1]], GOLD, 13);            // denial shake marks
 
-// the DELETE key, glowing red, front-right under the planted paw
-rrect(580, 822, 922, 978, 18, [255, 120, 120]);
-rrect(588, 830, 914, 970, 16, [255, 80, 90]);
-rrect(596, 838, 906, 962, 14, RED, INK, 6);
-
-// ---- tail curling round the keys ----
-const tail = [[322, 896], [214, 946], [122, 918], [104, 838], [146, 786]];
-line(tail, INK, 62);
-line(tail, ORANGE, 48);
-for (const [x, y] of [[196, 934], [122, 884], [112, 820]])
-  line([[x - 18, y - 14], [x + 16, y + 18]], ORANGE_D, 13);
-ellBox([120, 758, 176, 814], CREAM, INK, 5);
-
-// ---- sitting body ----
-ellBox([262, 618, 762, 946], ORANGE, INK, 8);
-ellBox([396, 668, 628, 920], CREAM);             // chest bib
-ellBox([238, 760, 430, 946], ORANGE, INK, 7);    // haunches
-ellBox([594, 760, 786, 946], ORANGE, INK, 7);
-for (const x of [300, 660]) arc([x, 790, x + 90, 880], 300, 60, ORANGE_D, 12);
-for (const b of [[252, 892, 420, 962], [470, 900, 610, 966]]) { // hind paws
-  ellBox(b, CREAM, INK, 7);
-  const cx = (b[0] + b[2]) / 2;
-  for (const dx of [-38, 0, 38]) line([[cx + dx, b[1] + 16], [cx + dx, b[1] + 44]], INK, 6);
+// ---- giant DELETE key, right paw still planted on it ----
+rrect(596, 818, 998, 1002, 24, [255, 130, 130]);
+rrect(606, 828, 988, 992, 22, RED, INK, 8);
+text('DELETE', 882, 866, 6.2, WHITE);
+line([[678, 820], [716, 892]], INK, 102);          // planted arm
+line([[678, 820], [716, 892]], ORANGE, 86);
+for (const t of [0.4, 0.65]) {
+  const x = 686 + 38 * t, y = 820 + 72 * t;
+  line([[x - 36, y + 8], [x + 32, y - 16]], ORANGE_D, 14);
 }
-
-// ---- raised paw: "wasn't me!", pads to the viewer ----
-line([[348, 726], [238, 648]], INK, 96);
-line([[348, 726], [238, 648]], ORANGE, 80);
-ellBox([78, 488, 262, 682], ORANGE, INK, 8);
-ellBox([112, 536, 228, 654], CREAM);             // palm
-ellBox([142, 582, 198, 638], PINK, PINK_D, 4);  // main pad
-for (const [cx, cy] of [[120, 540], [170, 520], [220, 540]])
-  ellBox([cx - 20, cy - 24, cx + 20, cy + 24], PINK, PINK_D, 4); // toe beans
-for (const [x0, y0, x1, y1] of [[66, 520, 40, 486], [84, 596, 48, 596], [70, 668, 42, 700]])
-  line([[x0, y0], [x1, y1]], WHITE, 11);         // denial shake marks
-
-// ---- planted paw on the DELETE key ----
-line([[664, 720], [742, 836]], INK, 104);
-line([[664, 720], [742, 836]], ORANGE, 88);
-for (const t of [0.35, 0.6]) {
-  const x = 664 + 78 * t, y = 720 + 116 * t;
-  line([[x - 34, y + 6], [x + 30, y - 14]], ORANGE_D, 13);
-}
-ellBox([648, 806, 856, 922], CREAM, INK, 8);
+ellBox([622, 872, 826, 976], CREAM, INK, 9);       // paw on the key
 for (const dx of [-56, -19, 19, 56]) {
-  line([[752 + dx, 896], [752 + dx, 858]], INK, 7);
-  ellBox([752 + dx - 17, 884, 752 + dx + 17, 916], PINK, PINK_D, 3);
+  line([[724 + dx, 960], [724 + dx, 920]], INK, 8);
+  ellBox([724 + dx - 18, 946, 724 + dx + 18, 974], PINK, PINK_D, 3);
 }
-textC('DELETE', 802, 944, 4.4, WHITE);           // label clear of the paw
-for (const [x0, y0, x1, y1] of [[622, 820, 588, 786], [880, 820, 916, 788], [752, 786, 752, 744]])
-  line([[x0, y0], [x1, y1]], GOLD, 12);          // click starburst
-
-// ---- huge head, ears back, innocent sideways glance ----
-poly([[322, 372], [196, 216], [452, 262]], ORANGE, INK, 8);
-poly([[702, 372], [828, 216], [572, 262]], ORANGE, INK, 8);
-poly([[316, 340], [244, 252], [404, 282]], PINK);
-poly([[708, 340], [780, 252], [620, 282]], PINK);
-poly([[268, 520], [196, 600], [282, 640]], ORANGE, INK, 7); // cheek fluff
-poly([[756, 520], [828, 600], [742, 640]], ORANGE, INK, 7);
-ellBox([238, 238, 786, 738], ORANGE, INK, 9);
-for (const [dx, ln] of [[-86, 58], [-30, 76], [30, 76], [86, 58]])
-  line([[512 + dx, 268], [512 + dx, 268 + ln]], ORANGE_D, 16); // forehead stripes
-for (const side of [-1, 1]) for (let i = 0; i < 2; i++) {
-  const y = 520 + i * 52;
-  line([[512 + side * 238, y], [512 + side * 178, y + 14]], ORANGE_D, 13);
-}
-arc([330, 372, 478, 452], 195, 345, INK, 12);    // raised innocent brows
-arc([546, 372, 694, 452], 195, 345, INK, 12);
-for (const cx of [404, 620]) {                   // wide eyes glancing left
-  ellBox([cx - 72, 428, cx + 72, 578], WHITE, INK, 8);
-  ellBox([cx - 68, 448, cx + 8, 558], GREEN);
-  ellBox([cx - 54, 466, cx - 10, 540], BLACK);
-  ellBox([cx - 48, 474, cx - 24, 498], WHITE);
-  ellBox([cx - 18, 520, cx - 2, 536], WHITE);
-}
-ellBox([292, 572, 376, 620], BLUSH);
-ellBox([648, 572, 732, 620], BLUSH);
-ellBox([388, 552, 636, 716], CREAM);             // muzzle
-poly([[478, 588], [546, 588], [512, 628]], PINK_D, INK, 5); // nose
-line([[512, 628], [512, 646]], INK, 7);
-ellBox([488, 648, 536, 692], [120, 40, 50], INK, 6); // tiny "who, me?" mouth
-ellBox([500, 668, 524, 688], PINK);
-arc([452, 620, 512, 672], 20, 160, INK, 7);
-arc([512, 620, 572, 672], 20, 160, INK, 7);
-for (const side of [-1, 1])                     // whiskers
-  for (const [dy, tilt] of [[-26, -34], [0, -4], [26, 28]]) {
-    line([[512 + side * 92, 622 + dy], [512 + side * 268, 622 + dy + tilt]], WHITE, 9);
-    line([[512 + side * 92, 622 + dy], [512 + side * 268, 622 + dy + tilt]], INK, 3);
-  }
-
-// sweat drop of pure innocence
-poly([[864, 248], [902, 314], [826, 314]], SCREEN_D, INK, 5);
-ellBox([828, 288, 900, 344], SCREEN_D, INK, 5);
-ellBox([846, 298, 866, 322], WHITE);
+for (const [x0, y0, x1, y1] of [[612, 838, 576, 800], [884, 838, 922, 802], [749, 822, 749, 776]])
+  line([[x0, y0], [x1, y1]], GOLD, 13);            // click starburst
 
 // ---- box-downsample 2x -> 1024x1024 ----
 const out = new Uint8Array(W * W * 3);
